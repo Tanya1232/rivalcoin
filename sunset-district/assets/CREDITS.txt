@@ -27,3 +27,5 @@ https://polyhaven.com/a/aerial_grass_rock
 Ground materials use the 1K diffuse color, OpenGL normal and packed
 ambient occlusion / roughness / metallic images from each asset.
 https://polyhaven.com/license
+Seventies Luxury Sedan by vinish.dev (https://vinish.dev/free-3d-models/classic-cars-1950s-1970s), CC BY 4.0.
+Bald Man - Rigged by EmoPreben (https://opengameart.org/content/bald-man-rigged), CC0. Converted to GLB and retargeted Kenney locomotion clips.
