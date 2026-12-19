@@ -1,82 +1,56 @@
-<!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#100c1d">
-  <title>RivalCoin</title>
-  <link rel="stylesheet" href="./rival.css">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  <script type="module" src="./rival.js"></script>
-</head>
-<body>
-  <div class="app">
-    <header class="top">
-      <a class="brand" href="./" aria-label="RivalCoin"><span aria-hidden="true">R</span> RivalCoin</a>
-      <button class="icon-button" id="haptics" type="button" aria-label="Вибрация" aria-pressed="true" hidden>◈</button>
-      <span class="pill" id="rank">Новичок</span>
-    </header>
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();if(tg?.isVersionAtLeast('7.7'))tg.disableVerticalSwipes?.()</script><title>Виртуальная планета • Лазурная бухта</title>
+<style>
+body{margin:0;overflow:hidden;background:#134e70;color:white;font:15px "Segoe UI";user-select:none}canvas{display:block}aside,footer,section,article{position:absolute;background:#09213ceb;padding:13px 19px;border-radius:17px;box-shadow:0 5px 25px #0123}
+aside{left:22px;top:22px;border-left:5px solid #51fadd}b{font-size:20px}small{display:block;color:#77f5de;font-weight:700;letter-spacing:2px;font-size:11px}section{top:22px;right:22px}footer{bottom:17px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,1.34vw,16px)}strong{color:#79ffe3}article{top:105px;right:22px;width:245px}button,select{display:block;width:100%;background:#297690;border:none;color:white;padding:10px;border-radius:10px;margin:10px 0;font:inherit;cursor:pointer}
+#dot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:2px solid white;width:7px;height:7px;border-radius:100%;box-shadow:0 0 3px #000}#msg{position:absolute;bottom:85px;width:100%;text-align:center;text-shadow:0 1px 4px black;font-weight:bold;font-size:19px}
+body:has(article:not([hidden])) footer{display:none}article{max-height:calc(100vh - 153px);overflow:auto}</style><link rel=icon href="data:,">
+<aside><small>ВИРТУАЛЬНАЯ ПЛАНЕТА</small><b>Лазурная бухта</b><div id=who></div></aside>
+<section><small>ТИР НА НАБЕРЕЖНОЙ</small><b id=score>◎ 0 / 8</b></section>
+<div id=dot></div><div id=msg>Загружаю город…</div>
+<footer><strong>WASD</strong> ходьба　<strong>Shift</strong> бег　<strong>Пробел</strong> прыжок　<strong>C</strong> присесть　<strong>E</strong> авто　<strong>ЛКМ</strong> огонь　<strong>Tab</strong> меню</footer>
 
-    <main>
-      <section id="tap" class="page tap-page">
-        <div class="balance">
-          <p>ИГРОВОЙ БАЛАНС</p>
-          <strong id="balance">…</strong><span>RIVAL</span>
-        </div>
-        <div class="core-stage">
-          <button id="coin-btn" class="core" type="button" aria-label="Заработать RIVAL" disabled>
-            <img src="./assets/rival-core.jpg" alt="" fetchpriority="high" draggable="false">
-          </button>
-          <div id="particles" aria-hidden="true"></div>
-          <span class="combo" id="combo" hidden></span>
-        </div>
-        <div class="energy pane">
-          <div><strong>ϟ <span id="energy-text">—</span></strong><span id="tap-power">+1 за тап</span></div>
-          <progress id="energy" value="0" max="1000" aria-label="Энергия"></progress>
-        </div>
-        <button id="energy-ad" type="button" class="button full" disabled>Смотреть рекламу · до +250 энергии</button>
-        <button id="daily-shortcut" class="mission-shortcut" type="button">
-          <span><b>Ежедневная миссия</b><small id="daily-progress">150 тапов · 300 RIVAL</small></span><span aria-hidden="true">↗</span>
-        </button>
-      </section>
+<nav><button id=quick></button><button id=settings>☰　Меню · Tab</button></nav>
+<article>
+<small>ВИРТУАЛЬНАЯ ПЛАНЕТА</small>
+<h1>Лазурная бухта</h1>
+<button id=back disabled>Загрузка города…</button>
+<div class=row><label>Имя игрока<input id=nick maxlength=20 placeholder="Игрок" autocomplete=off></label><label>Персонаж<select></select></label></div>
+<button id=cam>Включить веб-камеру</button>
+<div id=status>Камера выключена. Мимика и руки работают локально.</div>
+<details open><summary>Настройки</summary>
+<label>Чувствительность мыши <output></output><input type=range id=sens min=25 max=200 step=5 value=100></label>
+<label>Дальность обзора <output></output><input type=range id=zoom min=16 max=100 value=44></label>
+<label>Угол обзора <output></output><input type=range id=fov min=45 max=95 value=60></label>
+</details>
+<div class=row id=actions hidden><button id=front>Ракурс · V</button><button id=home>На старт · R</button></div>
+<details><summary>Управление</summary>WASD — движение, Shift — бег, C — присесть, пробел — прыгнуть, E — авто. ЛКМ — выстрел, ПКМ — прицел, колесо — расстояние. Esc освобождает мышь. H скрывает интерфейс. F8 выключает вебку.</details>
+</article>
+<style>
+body:has(article:not([hidden])) :is(aside,section,nav,#dot,#msg){display:none!important}
+body:has(article:not([hidden])) canvas{filter:brightness(.78)}
+article{z-index:5;top:50%;right:5%;transform:translateY(-50%);width:min(350px,78vw);max-height:85vh;padding:22px 25px;background:#081e35f7;border:1px solid #ffffff32;border-radius:23px;scrollbar-width:thin}
+nav{position:absolute;right:22px;top:108px;display:flex;gap:6px}nav button{width:auto;background:#09213ceb;font-weight:600}
+h1{margin:5px 0 14px;font-size:32px;letter-spacing:-1px}#back{background:#71f7d7;color:#06253b;font-weight:750;font-size:18px;padding:13px}
+.row:not([hidden]){display:flex;gap:12px}.row>*{flex:1;min-width:0}
+label,summary{display:block;font-size:14px;color:#daebfa;margin-top:9px}summary{cursor:pointer;font-weight:600;font-size:16px;margin-bottom:10px}summary:after{content:'＋';float:right}details[open] summary:after{content:'−'}
+input,select{box-sizing:border-box;width:100%;accent-color:#71f7d7}input:not([type=range]),select{border:1px solid #446078;background:#142f4b;color:white;font:inherit;border-radius:9px;margin:6px 0;padding:9px;height:41px}
+output{float:right;color:#71f7d7}#status,details{font-size:13px;color:#a9c3d7}details{border-top:1px solid #ffffff24;margin-top:13px;padding-top:4px}
+.live{background:#b63340}button:hover{filter:brightness(1.18)}button:disabled{opacity:.65}#quick{white-space:nowrap}
+</style>
+<script type=importmap>{"imports":{"three":"./three.js"}}</script><script type=module src=game.js?v=2></script>
 
-      <section id="boosts" class="page inner" hidden>
-        <h1>Улучшения</h1>
-        <p class="section-intro">Усилите ядро и собирайте больше RIVAL.</p>
-        <div class="pane feature"><div><h2>Сила тапа</h2><p id="multitap-sub"></p></div><button id="buy-tap" type="button" class="button">Купить</button></div>
-        <div class="pane feature"><div><h2>Запас энергии</h2><p id="energy-sub"></p></div><button id="buy-energy" type="button" class="button">Купить</button></div>
-        <div class="pane feature"><div><h2>Фарм</h2><p id="farm-status">1 час фарма за видео · 100 RIVAL за полный час</p></div></div>
-        <button id="farm-ad" type="button" class="button full">Видео · +1 час фарма</button>
-      </section>
 
-      <section id="missions" class="page inner" hidden>
-        <h1>Миссии</h1>
-        <p class="section-intro">Ежедневные миссии обновляются в 00:00 UTC.</p>
-        <div class="pane feature"><div><h2>Ежедневный вход</h2><p id="streak">Собирайте бонус каждый день.</p></div><button id="claim-daily" type="button" class="button">Забрать</button></div>
-        <div class="pane feature"><div><h2>Разогреть ядро</h2><p id="tap-mission">150 тапов сегодня · +300 RIVAL</p></div><button id="claim-mission" type="button" class="button">Забрать</button></div>
-        <div class="pane feature"><div><h2>Пригласить друга</h2><p id="invite-count">10 000 RIVAL за нового игрока в Telegram.</p></div><button id="share-referral" type="button" class="button">Поделиться</button></div>
-        <div class="pane referral"><a id="referral-link" target="_blank" rel="noopener"></a><button id="copy-referral" type="button" class="button subdued">Копировать</button></div>
-      </section>
 
-      <section id="games" class="page inner" hidden>
-        <h1>Игры</h1>
-        <a class="game-link jump" href="./jump/"><span><strong>Прыг и Скок</strong><small>Три уровня · собирай RVC</small></span><span aria-hidden="true">↗</span></a>
-        <a class="game-link life" href="./life/"><span><strong>Свой путь</strong><small>Симулятор жизни · ежедневные RVC</small></span><span aria-hidden="true">↗</span></a>
-        <a class="game-link sunset" href="./sunset-district/"><span><strong>RivaCiti</strong><small>3D-город · прогулки, вождение и работа</small></span><span aria-hidden="true">↗</span></a>
-        <button class="game-link runner" data-game="subway-runner-3d" type="button">
-          <span><strong>Subway Runner 3D</strong><small>Ночной маршрут · награды RIVAL</small></span><span aria-hidden="true">↗</span>
-        </button>
-      </section>
-    </main>
-
-    <p id="sync-status" role="status">Загружаем профиль…</p>
-    <nav aria-label="Разделы RivalCoin">
-      <button type="button" data-page="tap" aria-pressed="true"><span aria-hidden="true">◎</span> Ядро</button>
-      <button type="button" data-page="boosts" aria-pressed="false"><span aria-hidden="true">⇧</span> Бусты</button>
-      <button type="button" data-page="missions" aria-pressed="false"><span aria-hidden="true">◇</span> Миссии</button>
-      <button type="button" data-page="games" aria-pressed="false"><span aria-hidden="true">▷</span> Игры</button>
-    </nav>
-  </div>
-</body>
-</html>
+<div id="pad"><div id="stick">✥</div><div id="buttons"><button data-key="KeyE">Авто</button><button data-key="KeyC">Сесть</button><button data-key="Space">Прыжок</button><button id="fire">Огонь</button></div></div>
+<style>
+#pad{display:none}canvas,#pad *{touch-action:none}#dot,#msg{pointer-events:none}
+@media(pointer:coarse),(max-width:760px){
+footer{display:none}body:has(article[hidden]) #pad{display:block}
+article{box-sizing:border-box;width:min(390px,94vw);right:50%;transform:translate(50%,-50%);padding:16px;max-height:89dvh}
+aside,section,nav{top:calc(8px + env(safe-area-inset-top));padding:7px;pointer-events:none}aside{left:6px}section,nav{right:6px}small{font-size:9px;letter-spacing:.5px}b{font-size:15px}nav{top:calc(68px + env(safe-area-inset-top));pointer-events:auto;padding:0}nav button{font-size:12px;padding:7px}
+#stick,#buttons{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom))}
+#stick{left:5vw;width:105px;line-height:105px;text-align:center;border-radius:50%;background:#081e3599;border:2px solid #71f7d7;font-size:43px}
+#buttons{right:4vw;display:grid;grid-template-columns:1fr 1fr;gap:6px}#buttons button{margin:0;background:#081e35cc;padding:12px 8px}#buttons #fire{background:#b63340}#msg{bottom:145px}
+}</style>
