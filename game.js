@@ -187,9 +187,16 @@ canvas.onmousedown=e=>{
 }
 function valid(t,b){return abs(t.z)<74-b&&t.x>-40+b&&t.x<(drive&&b>1?20:42)&&!blocks.some(([x,z,w,d])=>abs(t.x-x)<w+b&&abs(t.z-z)<d+b)}
 function visible(t){let n=Math.ceil(t.distanceTo(camera.position)*2);for(let i=1;i<n;i++)if(!valid(camera.position.clone().lerp(t,i/n),0))return false;return true}
-let tracking=false,arms=[],head=[0,0,0],expressions={},video=document.createElement('video'),ft,pt,last=0
+let tracking=false,arms=[],head=[0,0,0],expressions={},video=document.createElement('video'),last=0
 
-let generation=0,pending=false,models
+const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1
+video.playsInline=true
+let generation=0,pending=false,models,worker,localDetect,busy=false,body=false,interval=80,videoTime=-1
+function releaseWorker(){
+ worker?.terminate()
+ worker=null
+ busy=false
+}
 function state(error=''){
  let active=pending||tracking
  $('#quick').textContent=active?'● Выкл. вебку · F8':'○ Вебка выкл. · K'
@@ -198,46 +205,100 @@ function state(error=''){
  $('#status').textContent=error||(pending?'Подключение… Можно отменить клавишей F8.':tracking?'Вебка включена. Мимика и руки отслеживаются.':'Вебка выключена. В игре виден только аватар.')
 }
 function stopCamera(error=''){
- generation++;tracking=pending=false
+ generation++;tracking=pending=false;releaseWorker()
+ if(mobile)r.setPixelRatio(1)
  video.srcObject?.getTracks().forEach(t=>t.stop());video.pause();video.srcObject=null
  arms=[];head=[0,0,0];expressions={};state(error)
  if(error)say(error)
 }
 addEventListener('pagehide',()=>stopCamera())
-async function prepare(){
- let {FilesetResolver,FaceLandmarker,PoseLandmarker}=await import('./vision.mjs'),files=await FilesetResolver.forVisionTasks(new URL('.',location.href).href.slice(0,-1))
- ft=await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'face.task'},runningMode:'VIDEO',outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true})
- pt=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'pose.task'},runningMode:'VIDEO'})
+async function fallback(id){
+ if(id!==generation)return
+ releaseWorker()
+ busy=true
+ try{
+  models??=import('./tracker.js').then(m=>m.createTracker()).catch(e=>{models=null;throw e})
+  const detect=await models
+  if(id===generation){localDetect=detect;busy=false}
+ }catch(e){if(id===generation)stopCamera('Не удалось загрузить распознавание')}
+}
+function applyResult(d){
+ if(d.worldLandmarks)arms=vectors(d)
+ else{
+  expressions=d.values
+  if(d.matrix){
+   const e=new T.Euler().setFromRotationMatrix(new T.Matrix4().fromArray(d.matrix),'YXZ')
+   head=[e.x,-e.y,-e.z]
+  }else head=[0,0,0]
  }
-
+ const elapsed=performance.now()-last
+ const minimum=worker?(mobile?66:40):100
+ interval=cl(interval*.7+Math.max(minimum,elapsed*(worker?1.6:4))*.3,minimum,400)
+ busy=false
+}
+async function prepare(id){
+ if(localDetect)return
+ if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return fallback(id)
+ try{
+  const w=worker=new Worker('./camera-worker.js')
+  await new Promise((resolve,reject)=>{
+   const timeout=setTimeout(reject,30000)
+   function fail(){
+    clearTimeout(timeout)
+    if(worker!==w)return
+    if(tracking)fallback(id)
+    else reject()
+   }
+   w.onerror=fail
+   w.onmessage=({data})=>{
+    if(w!==worker)return
+    if(data.error)return fail()
+    if(data.ready){clearTimeout(timeout);resolve()}
+    else applyResult(data)
+   }
+   w.postMessage({})
+  })
+ }catch{await fallback(id)}
+}
 $('#quick').onclick=()=>$('#cam').click()
 $('#cam').onclick=async()=>{
  if(pending||tracking)return stopCamera()
  const id=++generation;pending=true;state()
  try{
- let stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false})
+ let stream=await navigator.mediaDevices.getUserMedia({video:mobile?{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:20}}:{width:640,height:480},audio:false})
  if(id!==generation){stream.getTracks().forEach(t=>t.stop());return}
  stream.getVideoTracks()[0].onended=()=>{if(id===generation)stopCamera('Вебка отключена')}
  video.muted=true;video.srcObject=stream;await video.play()
  if(id!==generation)return
- models??=prepare().catch(e=>{models=null;throw e})
- await models
- if(id===generation){tracking=true;pending=false;state()}
+ await prepare(id)
+ if(id===generation){
+  if(mobile)r.setPixelRatio(.8)
+  videoTime=-1;body=false;tracking=true;pending=false;state()
+ }
  }catch(e){if(id===generation)stopCamera('Не удалось подключить вебку. Проверьте разрешение Chrome.')}
 }
 state()
-function track(t){
- if(!tracking||t-last<80||video.readyState<2)return
- last=t
- try{let d=ft.detectForVideo(video,t),m=d.facialTransformationMatrixes[0]
- expressions=Object.fromEntries((d.faceBlendshapes[0]?.categories||[]).map(c=>[c.categoryName,c.score]))
- if(m){let e=new T.Euler().setFromRotationMatrix(new T.Matrix4().fromArray(m.data),'YXZ');head=[e.x,-e.y,-e.z]}else head=[0,0,0]
- arms=vectors(pt.detectForVideo(video,t))
- }catch(e){stopCamera('Трекинг остановлен')}
+async function track(t){
+ if(!tracking||busy||document.hidden||drive||t-last<interval||video.readyState<2||video.currentTime===videoTime)return
+ last=performance.now()
+ videoTime=video.currentTime
+ busy=true
+ const id=generation,w=worker
+ try{
+  if(w){
+   const image=await createImageBitmap(video)
+   if(w!==worker){image.close();return}
+   w.postMessage({image,time:last,body},[image])
+  }else applyResult(localDetect(video,last,body))
+  body=!body
+ }catch{
+  if(id!==generation)return
+  if(w)await fallback(id)
+  else stopCamera('Трекинг остановлен')
+ }
 }
 
 let clock=new T.Clock
-setInterval(()=>fetch('/ping'),12000)
 function frame(t){
  let dt=Math.min(.06,clock.getDelta())*(menu.hidden?1:0),x=(keys.KeyD?1:0)-(keys.KeyA?1:0),z=(keys.KeyW?1:0)-(keys.KeyS?1:0),k=Math.min(1,Math.hypot(x,z)),swim=p.x>22,crouch=!swim&&!drive&&(keys.KeyC||keys.ControlLeft)&&p.y===0,armed=!swim&&!drive&&(aim||shot>0)
  track(t);shot-=dt
